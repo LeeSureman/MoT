@@ -4,7 +4,6 @@ export OPENAI_API_BASE=http://127.0.0.1:11434/v1
 
 
 
-export CUDA_VISIBLE_DEVICES=1,2,3
 now_time_tag=`date +"%Y_%m_%d_%H_%M_%Ss___%3N"`
 exp_name=retrieval_${now_time_tag}___$RANDOM
 demo_seed=$RANDOM
@@ -73,12 +72,13 @@ python -u run_mot.py \
 --top_p 1 \
 --decoding_method $decoding_method \
 --self_consistency_paths $self_consistency_path \
+--skip True \
 |tee $log_fp
 
 
 
-python data_process/extract_demos_from_inference_result.py \
---filtering_criteria entropy \
---inp_fp $output_dir \
---entropy_threshold $entropy_threshold \
---filter_no_trigger 1
+# python data_process/extract_demos_from_inference_result.py \
+# --filtering_criteria entropy \
+# --inp_fp $output_dir \
+# --entropy_threshold $entropy_threshold \
+# --filter_no_trigger 1

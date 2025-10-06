@@ -210,7 +210,7 @@ def decoder_for_gpt3_new(inp, inference_hyper_parameter_dict, turbo_system_messa
     assert 'temperature' in inference_hyper_parameter_dict
     assert 'top_p' in inference_hyper_parameter_dict
 
-    openai.api_base = 'http://127.0.0.1:11434/v1'
+    openai.api_base = 'http://127.0.0.1:5151/v1'
 
     engine = inference_hyper_parameter_dict['model']
 
