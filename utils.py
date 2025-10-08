@@ -925,6 +925,10 @@ def load_gt_demo_pool(dataset, direct_answer_trigger_for_fewshot, cot_flag):
         aqua_dataset = load_dataset('aqua_rat')
         aqua_demo_pool = []
         for i, tmp_js in enumerate(aqua_dataset['train']):
+            print("SAGARDATASET")
+            print("Keys in tmp_js:", list(tmp_js.keys()))
+            if i == 0:  # Only print the first example to avoid spam
+                print("Sample tmp_js:", tmp_js)
             # print(i)
 
             tmp_demo_dict = transform_original_aqua_into_x_z_y(tmp_js, direct_answer_trigger_for_fewshot, cot_flag)
