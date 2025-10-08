@@ -7,6 +7,7 @@ import os
 import random
 import sys
 import torch
+import pdb
 
 from utils import *
 from sentence_transformers import SentenceTransformer
@@ -35,6 +36,7 @@ plan_prompt = "\nLet's first understand the problem and devise a plan to solve t
 zero_shot_plan_cot_prompt = answer_format_prompt + plan_prompt
 
 def main():
+    pdb.set_trace()
 
     print("GPUDEBUG")
     print("exe:", sys.executable)
