@@ -25,7 +25,7 @@ retrieval_hybrid_with_task_demos="none"
 
 
 
-method=lm_retrieval_few_shot_cot
+method=few_shot_cot
 clustered_retrieval=0
 decoding_method=self_consistency
 
@@ -75,10 +75,11 @@ python -u run_mot.py \
 --skip True \
 |tee $log_fp
 
+echo "Prethink over, filtering demos"
 
 
-# python data_process/extract_demos_from_inference_result.py \
-# --filtering_criteria entropy \
-# --inp_fp $output_dir \
-# --entropy_threshold $entropy_threshold \
-# --filter_no_trigger 1
+python data_process/extract_demos_from_inference_result.py \
+--filtering_criteria entropy \
+--inp_fp $output_dir \
+--entropy_threshold $entropy_threshold \
+--filter_no_trigger 1

@@ -36,7 +36,6 @@ plan_prompt = "\nLet's first understand the problem and devise a plan to solve t
 zero_shot_plan_cot_prompt = answer_format_prompt + plan_prompt
 
 def main():
-    pdb.set_trace()
 
     print("GPUDEBUG")
     print("exe:", sys.executable)
@@ -265,6 +264,7 @@ def main():
         retriever.stop_multi_process_pool(pool)
     # second_start = time.time()
 
+    demos_correct_p_for_every_x = []
     demos_num_clip_times = 0
     datas = list(dataset_in_loader)
     if args.method in ['lm_retrieval_few_shot_cot', 'lm_retrieval_few_shot',
@@ -425,7 +425,7 @@ def main():
             demo_for_every_x_final.append(tmp_demo)
 
         # with jsonlines.open('tmp_debug_1.jsonl','w') as out_f:
-        #     for tmp_js in token_num_list_save_for_debug:
+        #     for tmp_js in token_num_list_save_for_debug: 
         #         out_f.write(tmp_js)
 
         logger.info('lm_retrieval_few_shot_cot: demos_num_clip_times:{}'.format(demos_num_clip_times))
