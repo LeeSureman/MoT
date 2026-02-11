@@ -12,9 +12,7 @@ import re
 import string
 from evaluations.drop_f1 import pred_to_many_f1_metrics, pred_to_one_answer_f1_metrics
 import torch
-import fitlog
 os.makedirs('fitlog_demo_filtering',exist_ok=True)
-fitlog.set_log_dir('fitlog_demo_filtering')
 
 def extract_content_from_response(response):
     if 'message' in response:
@@ -99,8 +97,6 @@ if __name__ == '__main__':
     elif args.filtering_criteria == 'entropy':
         args.out_fp = './demos_tmp/filter_by_{}/{}_{}_{}.jsonl'.format(args.filtering_criteria, dataset, args.entropy_threshold,args.filter_no_trigger)
 
-    fitlog.add_hyper(args)
-
 
     js_s = list(jsonlines.open(args.inp_fp))
 
@@ -176,9 +172,6 @@ if __name__ == '__main__':
     print('after filtering : {}'.format(len(results_demos)))
     print('filter / total : {}'.format(len(results_demos) / len(js_s)))
 
-    fitlog.add_best_metric({'total':len(js_s)})
-    fitlog.add_best_metric({'remained':len(results_demos)})
-    fitlog.add_best_metric({'remained_p':len(results_demos) / len(js_s)})
 
 
     if args.filtering_criteria != 'gt':
@@ -214,10 +207,6 @@ if __name__ == '__main__':
             print('')
             print('{}/{} exact match multiple gold: {}'.format(total, total_example_number, em_multiple_gold))
             print('{}/{} f1 multiple gold: {}'.format(total, total_example_number, f1_multiple_gold))
-            fitlog.add_best_metric({'em_s': em_single_gold})
-            fitlog.add_best_metric({'em_m': em_multiple_gold})
-            fitlog.add_best_metric({'f1_s': f1_single_gold})
-            fitlog.add_best_metric({'f1_m': f1_multiple_gold})
 
         elif dataset in ['hotpot_qa', 'qa_wikidata']:
             em_list_single_gold = []
@@ -238,8 +227,6 @@ if __name__ == '__main__':
             print('{}/{} exact match single gold: {}'.format(total, total_example_number, em_single_gold))
             print('{}/{} f1 single gold: {}'.format(total, total_example_number, f1_single_gold))
 
-            fitlog.add_best_metric({'em_s': em_single_gold})
-            fitlog.add_best_metric({'f1_s': f1_single_gold})
 
         else:
             correct_num = 0
@@ -250,7 +237,6 @@ if __name__ == '__main__':
             print('correct demos : {}'.format(correct_num))
             print('acc : {}'.format(correct_num / len(results_demos)))
 
-            fitlog.add_best_metric({'acc':correct_num / len(results_demos)})
 
     print('args.out_fp:{}'.format(args.out_fp))
 

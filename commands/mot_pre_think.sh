@@ -1,15 +1,14 @@
-export OPENAI_API_BASE=https://api.chatanywhere.com.cn/v1
+export OPENAI_API_BASE=http://127.0.0.1:11434/v1
 #for dataset in drop boolq fact_checker qa_wikidata com_e com_v anli_a1 hotpot_qa
 
 
 
 
-export CUDA_VISIBLE_DEVICES=1,2,3
 now_time_tag=`date +"%Y_%m_%d_%H_%M_%Ss___%3N"`
 exp_name=retrieval_${now_time_tag}___$RANDOM
 demo_seed=$RANDOM
 temperature=1.2
-lm_model=gpt-3.5-turbo-0301
+lm_model='llama3.2:3b'
 query_encoding=x
 demo_encoding=x
 do_not_retrieve_same_premise_demos=0
@@ -73,8 +72,10 @@ python -u run_mot.py \
 --top_p 1 \
 --decoding_method $decoding_method \
 --self_consistency_paths $self_consistency_path \
+--skip True \
 |tee $log_fp
 
+echo "Prethink over, filtering demos"
 
 
 python data_process/extract_demos_from_inference_result.py \

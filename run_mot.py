@@ -5,18 +5,16 @@ Adapted from https://github.com/kojima-takeshi188/zero_shot_cot
 import argparse
 import os
 import random
-
+import sys
 import torch
+import pdb
 
 from utils import *
 from sentence_transformers import SentenceTransformer
 from InstructorEmbedding import INSTRUCTOR
-import fitlog
 from collections import Counter
 import tqdm
 
-os.makedirs('fitlog_dir', exist_ok=True)
-fitlog.set_log_dir('fitlog_dir')
 from utils import get_kmeans_clustered_idx
 import time
 from multi_thread_openai_api_call import MyThread
@@ -27,6 +25,8 @@ from lm_retrieval import retrieve_demos_by_lm
 from fastNLP import cache_results
 from evaluations.drop_f1 import pred_to_many_f1_metrics, pred_to_one_answer_f1_metrics
 
+
+
 nli_dataset = ['anli_a2', 'anli_a3', 'anli_a1']
 
 answer_format_prompt = "\nYour response must end with the format \"The answer is ...\". " \
@@ -36,6 +36,17 @@ plan_prompt = "\nLet's first understand the problem and devise a plan to solve t
 zero_shot_plan_cot_prompt = answer_format_prompt + plan_prompt
 
 def main():
+
+    print("GPUDEBUG")
+    print("exe:", sys.executable)
+    print("torch file:", torch.__file__)
+    print("torch.version.cuda:", torch.version.cuda)
+    print("CUDA_VISIBLE_DEVICES:", os.getenv("CUDA_VISIBLE_DEVICES"))
+    print("avail:", torch.cuda.is_available(), "count:", torch.cuda.device_count())
+    print("names:", [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())])
+    print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else "No GPU available")
+
+
     args = parse_arguments()
     print('*****************************')
     print(args)
@@ -59,9 +70,7 @@ def main():
     # exit()
     logger.info('fitlog.add_hyper start')
     logger.info('args:\n{}'.format(args))
-    fitlog.add_hyper(args)
     logger.info('fitlog.add_hyper end')
-    fitlog.add_best_metric({'tmp': 1})
 
     logger.info('num_demo:{}'.format(num_demo))
     logger.info('num_cluster:{}'.format(args.clustered_retrieval))
@@ -103,15 +112,14 @@ def main():
         else:
             demo_pool = load_lm_inference_demo_pool(args.demo_pool_path, 'cot' in args.method)
 
-        # logger.info('demo_pool[0]')
-        # logger.info(demo_pool[0])
-        #
-        # logger.info('demo_pool[1]')
-        # logger.info(demo_pool[1])
-        #
-        # logger.info('demo_pool[2]')
-        # logger.info(demo_pool[2])
-        # exit()
+        logger.info('demo_pool[0]')
+        logger.info(demo_pool[0])
+        
+        logger.info('demo_pool[1]')
+        logger.info(demo_pool[1])
+        
+        logger.info('demo_pool[2]')
+        logger.info(demo_pool[2])
 
         if args.retrieval_hybrid_with_task_demos == 'random_sample_from_demo_pool':
             sampled_demos = random.Random(args.demo_sampling_seed).sample(demo_pool, num_demo)
@@ -205,12 +213,9 @@ def main():
         logger.info('clusters size:{}'.format(counter))
         # import counter
 
-        # demo_embeddings =
-        fitlog.add_hyper({'demo_pool_size': len(demo_pool)})
     else:
         demo_pool = None
         demo_embeddings = None
-        fitlog.add_hyper({'demo_pool_size': 0})
         pass
 
     gpt2_tokenizer = AutoTokenizer.from_pretrained('gpt2-large')
@@ -234,7 +239,6 @@ def main():
             questions_text_to_encode = dataset_in_loader.rationales
         else:
             raise NotImplementedError
-
         if 'instructor' in args.retriever_name:
             instruction_plus_test_questions = list(
                 map(lambda x: [q_retrieval_instruction, x], questions_text_to_encode))
@@ -260,6 +264,7 @@ def main():
         retriever.stop_multi_process_pool(pool)
     # second_start = time.time()
 
+    demos_correct_p_for_every_x = []
     demos_num_clip_times = 0
     datas = list(dataset_in_loader)
     if args.method in ['lm_retrieval_few_shot_cot', 'lm_retrieval_few_shot',
@@ -348,7 +353,7 @@ def main():
                                                            args.multi_thread, 1,
                                                            args.demos_for_retrieval_using_purely_question,
                                                            args.shuffle_demos_for_lm_retrieval,
-                                                           args.lm_format_requirement_at_last)
+                                                           args.lm_format_requirement_at_last,skip = args.skip)
                 return lm_retrieval_result
 
             lm_retrieval_result = tmp()
@@ -364,17 +369,13 @@ def main():
                                                            args.multi_thread, 1,
                                                            args.demos_for_retrieval_using_purely_question,
                                                            args.shuffle_demos_for_lm_retrieval,
-                                                           args.lm_format_requirement_at_last)
+                                                           args.lm_format_requirement_at_last,skip = args.skip)
                 return lm_retrieval_result
 
             lm_retrieval_result = tmp()
 
         demos_for_every_x = lm_retrieval_result['retrieved_demos']
 
-        fitlog.add_best_metric({'parsing_error_p': lm_retrieval_result['parsing_error_p']}, name='lm_retrieval')
-        fitlog.add_best_metric(
-            {'actual_num_demos_for_retrieval_avg': lm_retrieval_result['actual_num_demos_for_retrieval_avg']},
-            name='lm_retrieval')
 
         logger.info('method is lm_retrieval_few_shot_cot, retrieve demos by lm finish')
 
@@ -386,6 +387,7 @@ def main():
         token_num_list_save_for_debug = []
 
         demos_correct_p_for_every_x = []
+
 
         for i, d_dict_s in enumerate(demos_for_every_x):
             x, y = datas[i]
@@ -423,7 +425,7 @@ def main():
             demo_for_every_x_final.append(tmp_demo)
 
         # with jsonlines.open('tmp_debug_1.jsonl','w') as out_f:
-        #     for tmp_js in token_num_list_save_for_debug:
+        #     for tmp_js in token_num_list_save_for_debug: 
         #         out_f.write(tmp_js)
 
         logger.info('lm_retrieval_few_shot_cot: demos_num_clip_times:{}'.format(demos_num_clip_times))
@@ -932,11 +934,6 @@ def main():
         print('{}/{} exact match multiple gold: {}'.format(total, total_example_number, em_multiple_gold))
         print('{}/{} f1 multiple gold: {}'.format(total, total_example_number, f1_multiple_gold))
 
-        fitlog.add_best_metric({'em_s': em_single_gold})
-        fitlog.add_best_metric({'em_m': em_multiple_gold})
-        fitlog.add_best_metric({'f1_s': f1_single_gold})
-        fitlog.add_best_metric({'f1_m': f1_multiple_gold})
-
     elif args.dataset in ['hotpot_qa', 'qa_wikidata']:
 
         em_single_gold = (sum(em_list_single_gold) * 1.0 / total) * 100
@@ -945,15 +942,10 @@ def main():
         print('{}/{} exact match single gold: {}'.format(total, total_example_number, em_single_gold))
         print('{}/{} f1 single gold: {}'.format(total, total_example_number, f1_single_gold))
 
-        fitlog.add_best_metric({'em_s': em_single_gold})
-        fitlog.add_best_metric({'f1_s': f1_single_gold})
-
 
     else:
         accuracy = (sum(correct_list) * 1.0 / total) * 100
         print("accuracy : {}".format(accuracy))
-        fitlog.add_best_metric({'test_acc': accuracy})
-    fitlog.add_best_metric({'tmp': 2})
 
 
 def parse_arguments():
@@ -1050,7 +1042,11 @@ def parse_arguments():
 
     parser.add_argument('--self_consistency_paths', type=int, required=True)
 
+    parser.add_argument('--skip',type=bool,default=False,required=False)
+
     args = parser.parse_args()
+
+    skip = args.skip
 
     if 'cot' in args.method and args.dataset in ['boolq', 'qa_wikidata', 'hotpot_qa', 'boolq', 'fact_checker',
                                                  'qa_wikidata', 'com_v', 'com_e']:
@@ -1097,5 +1093,4 @@ def parse_arguments():
 
 if __name__ == "__main__":
     main()
-    fitlog.finish()
     1234578

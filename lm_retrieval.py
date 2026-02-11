@@ -1,17 +1,20 @@
 import tqdm
 
-from openai_account_manager import call_openai_multi_thread
 import random
 import logging
 from collections import Counter
 from transformers import AutoTokenizer
 import jsonlines
+import json
+from pathlib import Path
+from choice_parser_helper import extract_choice_content
 
 logger = logging.getLogger(__name__)
 
 
 def retrieve_demos_by_lm(demos_group_s_for_gpt_to_decode, hyper_parameter, num_threads, use_tqdm,
-                         demos_for_retrieval_using_purely_question, shuffle_demos_in_query, format_requirement_at_last):
+                         demos_for_retrieval_using_purely_question, shuffle_demos_in_query, format_requirement_at_last,
+                         skip=False):
     '''
 
     :param demos_group_for_gpt_to_decode:
@@ -25,6 +28,16 @@ def retrieve_demos_by_lm(demos_group_s_for_gpt_to_decode, hyper_parameter, num_t
     :param shuffle_demos_in_query: 要不要打乱待检索的demo的顺序
     :return:
     '''
+
+    print("SAGARARGS")
+    print(hyper_parameter)
+    print(num_threads)
+    print(use_tqdm)
+    print(demos_for_retrieval_using_purely_question)
+    print(shuffle_demos_in_query)
+    print(format_requirement_at_last)
+
+
     tokenizer = AutoTokenizer.from_pretrained('gpt2-large')
     logger.info('shuffle_demos_in_query:{}'.format(shuffle_demos_in_query))
     demos_group_for_gpt_to_decode_flat = []
@@ -152,14 +165,20 @@ def retrieve_demos_by_lm(demos_group_s_for_gpt_to_decode, hyper_parameter, num_t
         tmp_example_out_f.write(tmp)
 
     # exit()
+    if skip:
+        print("CACHESAGAR")
+        completions_path = Path('/mnt/home/ashwatha/storingtothink/code/MoT/slurm_completions.json')
+        with completions_path.open('r', encoding='utf-8') as f:
+            responses = json.load(f)
 
-    responses = call_openai_multi_thread(final_for_gpt_to_decode_flat, [hyper_parameter], num_threads, use_tqdm)
+    print("Sagar", len(responses))
 
     parsing_error_num = 0
     retrieved_demo_idx_counter = Counter()
     for i, r_dict in enumerate(responses):
         demos = demos_group_for_gpt_to_decode_flat[i][0]
-        r_content = r_dict['choices'][0]['message']['content']
+        r_content = extract_choice_content(r_dict['choices'][0])
+
         if i < 5:
             logger.info('retrieval response content {} : {}'.format(i, r_content))
 
@@ -187,12 +206,12 @@ def retrieve_demos_by_lm(demos_group_s_for_gpt_to_decode, hyper_parameter, num_t
     for i in range(len(demos_group_s_for_gpt_to_decode)):
         retrieved_demos.append(
             retrieved_demos_flat[i * num_demo_for_every_target_q:(i + 1) * num_demo_for_every_target_q])
-    logger.info('parsing_error_num : {}'.format(parsing_error_num))
-    logger.info('parsing_error_p : {}'.format(parsing_error_num / len(responses)))
-    logger.info('actual_num_demos_for_retrieval_avg : {}'.format(
-        sum(actual_num_demos_for_retrieval_list) / len(actual_num_demos_for_retrieval_list)))
-    logger.info('retrieved_demo_idx_distribution:{}'.format(
-        sorted(retrieved_demo_idx_counter.items(), key=lambda x: x[-1], reverse=True)))
+    # logger.info('parsing_error_num : {}'.format(parsing_error_num))
+    # logger.info('parsing_error_p : {}'.format(parsing_error_num / len(responses)))
+    # logger.info('actual_num_demos_for_retrieval_avg : {}'.format(
+    #     sum(actual_num_demos_for_retrieval_list) / len(actual_num_demos_for_retrieval_list)))
+    # logger.info('retrieved_demo_idx_distribution:{}'.format(
+    #     sorted(retrieved_demo_idx_counter.items(), key=lambda x: x[-1], reverse=True)))
     return {'retrieved_demos': retrieved_demos, 'parsing_error_p': parsing_error_num / len(responses),
             'actual_num_demos_for_retrieval_avg':sum(actual_num_demos_for_retrieval_list) / len(actual_num_demos_for_retrieval_list)}
 

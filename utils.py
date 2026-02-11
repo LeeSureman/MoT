@@ -120,8 +120,7 @@ def print_now(return_flag=0):
 # because it needs the args from argumentParser, it is not general, so it is discarded from V6, use decoder_for_gpt3_new
 def decoder_for_gpt3(args, inp, max_length, api_key=None):
     # because it needs the args from argumentParser, it is not general, so it is discarded from V6, use decoder_for_gpt3_new
-
-
+    openai.api_base = 'http://127.0.0.1:2201/v1'
 
     engine = args.model
     n = 1
@@ -211,7 +210,7 @@ def decoder_for_gpt3_new(inp, inference_hyper_parameter_dict, turbo_system_messa
     assert 'temperature' in inference_hyper_parameter_dict
     assert 'top_p' in inference_hyper_parameter_dict
 
-
+    openai.api_base = 'http://127.0.0.1:5151/v1'
 
     engine = inference_hyper_parameter_dict['model']
 
@@ -228,7 +227,7 @@ def decoder_for_gpt3_new(inp, inference_hyper_parameter_dict, turbo_system_messa
 
         def tmp_openai_completion():
             response = openai.Completion.create(
-                engine=engine,
+                model=engine,
                 prompt=inp,
                 max_tokens=max_length,
                 temperature=temperature,
@@ -926,6 +925,10 @@ def load_gt_demo_pool(dataset, direct_answer_trigger_for_fewshot, cot_flag):
         aqua_dataset = load_dataset('aqua_rat')
         aqua_demo_pool = []
         for i, tmp_js in enumerate(aqua_dataset['train']):
+            print("SAGARDATASET")
+            print("Keys in tmp_js:", list(tmp_js.keys()))
+            if i == 0:  # Only print the first example to avoid spam
+                print("Sample tmp_js:", tmp_js)
             # print(i)
 
             tmp_demo_dict = transform_original_aqua_into_x_z_y(tmp_js, direct_answer_trigger_for_fewshot, cot_flag)

@@ -1,6 +1,9 @@
-sklearn
+scikit-learn
 matplotlib
 sentence-transformers
 jupyter
-openai
+openai==0.28
 fitlog
+datasets
+jsonlines
+InstructorEmbedding
